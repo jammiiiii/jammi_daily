@@ -47,7 +47,10 @@ body{font-family:"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothi
 .chips{display:flex;flex-wrap:wrap;gap:8px;}
 .chip{border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:9px 15px;font-size:14px;cursor:pointer;font-family:inherit;transition:all .12s;user-select:none;}
 .chip.on{background:var(--peach-soft);border-color:var(--peach);color:var(--peach-dark);font-weight:700;}
-.chip:disabled{opacity:.35;cursor:not-allowed;text-decoration:line-through;}
+.chip.locked{background:#F2EDE6;border-color:#E7DFD4;color:#B9AC9C;}
+/* ---------- TOAST ---------- */
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(20px);background:#4A3F35;color:#fff;font-size:13.5px;font-weight:600;padding:12px 18px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:all .25s ease;z-index:99;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
 .chip.ex.on{background:#FDECEC;border-color:#E48989;color:#C75454;}
 .catlabel{width:100%;font-size:12px;font-weight:700;color:var(--ink-soft);margin:10px 0 2px;letter-spacing:.3px;}
 .catlabel:first-child{margin-top:0;}
@@ -274,6 +277,7 @@ table.cal td .nb{display:inline-block;font-size:8.5px;color:var(--peach-dark);ba
   <div class="xfoot"><span>🍳 일요일·수요일 = 일괄조리 DAY</span><span>made with 💛 by @jammi_daily</span></div>
 </div>
 
+<div id="toast"></div>
 <script>
 /* =============== DATA =============== */
 /* stage: 1초기 2중기 3후기 4완료기 5유아식 */
@@ -370,18 +374,29 @@ const ingBox=document.getElementById("ingChips");
   ING.forEach(g=>{
     if(g.cat!==cat){cat=g.cat;const l=document.createElement("div");l.className="catlabel";l.textContent=cat;ingBox.appendChild(l);}
     const c=chip(g.emoji+" "+g.n,e=>{
-      if(c.disabled)return;
+      if(c.classList.contains("locked")){
+        const s=STAGES[g.min-1];
+        toast(g.emoji+" "+g.n+"은(는) "+s.name+" 이유식("+s.age+")부터 권장돼요");
+        return;
+      }
       if(state.owned.has(g.n)){state.owned.delete(g.n);c.classList.remove("on");}
       else{state.owned.add(g.n);c.classList.add("on");}
     });
     c.dataset.ing=g.n;ingBox.appendChild(c);
   });
 })();
+let toastTimer=null;
+function toast(msg){
+  const t=document.getElementById("toast");
+  t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove("show"),2200);
+}
 function refreshIngLocks(){
   [...ingBox.querySelectorAll(".chip")].forEach(c=>{
     const g=ING.find(x=>x.n===c.dataset.ing);if(!g)return;
-    const locked=state.stage&&g.min>state.stage;
-    c.disabled=locked;
+    const locked=!!state.stage&&g.min>state.stage;
+    c.classList.toggle("locked",locked);
     if(locked&&state.owned.has(g.n)){state.owned.delete(g.n);c.classList.remove("on");}
   });
 }
@@ -448,48 +463,59 @@ function generate(){
   const used=new Set();
   const plan=[];
 
+  /* ---- 현실 반영: 일괄조리 방식 ----
+     월~수(1차) / 목~일(2차) 파트별로 메뉴 2~3가지만 만들어서
+     실제 이유식처럼 같은 메뉴를 2~3일 돌려먹는 로테이션 구성 */
+  function makeMenu(i){
+    const pr=pick(proteins,i);
+    let v1=pick(veggies,i), v2=null;
+    if(veggies.length>1){v2=pick(veggies,i+1);if(v2.n===v1.n)v2=null;}
+    used.add(pr.n);used.add(v1.n);if(v2)used.add(v2.n);
+    if(state.stage<=3){
+      /* 엄마들이 실제 부르는 이름: 소고기애호박죽 */
+      return {name:pr.n+v1.n+(v2?v2.n:"")+st.form,side:""};
+    }
+    if(state.time==="simple"){
+      return {name:pr.n+v1.n+pick(["덮밥","볶음밥"],i),side:""};
+    }
+    const main=pick(SIDE_T[pr.n]||[pr.n+" 볶음"],i);
+    const vs=VEGSIDE_T[v1.n]||(v1.n+" 무침");
+    return {name:st.rice+" + "+main,side:vs+(state.time==="free"?" · "+pick(SOUP_T,i):"")};
+  }
+  const perPart=Math.max(state.meals,2); /* 파트당 메뉴 2~3가지 */
+  const pool1=[],pool2=[];
+  if(state.stage>1){
+    for(let i=0;i<perPart;i++)pool1.push(makeMenu(i));
+    for(let i=0;i<perPart;i++)pool2.push(makeMenu(i+perPart));
+  }
+
   for(let d=0;d<7;d++){
     const meals=[];
     for(let m=0;m<state.meals;m++){
-      const idx=d*state.meals+m;
       let name="",side="";
       if(state.stage===1){
         /* 초기: 쌀미음 + 단일 재료, 3일 주기로 재료 교체 */
         const vi=Math.floor(d/3)%Math.max(veggies.length,1);
         const v=veggies[vi];
-        name=(d<1?"쌀미음":v.n+" 미음");
+        name=(d<1?"쌀미음":v.n+"미음");
         if(d>=1)used.add(v.n);
         side=d>=1&&d%3===0&&m===0?"새 재료는 오전에, 소량부터":"";
-      }else if(state.stage<=3){
-        /* 중기·후기: 단백질+채소 죽/무른밥 */
-        const pr=pick(proteins,Math.floor(idx/2));
-        const v1=pick(veggies,idx), v2=veggies.length>1?pick(veggies,idx+3):null;
-        name=pr.n+"·"+v1.n+(v2&&v2.n!==v1.n?"·"+v2.n:"")+" "+st.form;
-        used.add(pr.n);used.add(v1.n);if(v2)used.add(v2.n);
-        if(m===state.meals-1&&fruits.length&&d%2===1){side="간식: "+pick(fruits,d).n+" 퓌레";used.add(pick(fruits,d).n);}
       }else{
-        /* 완료기·유아식: 밥 + 반찬 (+국) */
-        const pr=pick(proteins,Math.floor(idx/2));
-        const mains=SIDE_T[pr.n]||[pr.n+" 볶음"];
-        const main=pick(mains,Math.floor(idx/3));
-        const v1=pick(veggies,idx);
-        const vs=VEGSIDE_T[v1.n]||(v1.n+" 무침");
-        used.add(pr.n);used.add(v1.n);
-        if(state.time==="simple"){
-          /* 한 그릇: 덮밥/볶음밥 */
-          name=pr.n+"·"+v1.n+" "+pick(["덮밥","볶음밥","진밥볶음"],idx);
-        }else{
-          name=st.rice+" + "+main;
-          side=vs+(state.time==="free"?" · "+pick(SOUP_T,d):"");
+        const pool=d<3?pool1:pool2;
+        const menu=pool[(d+m)%pool.length]; /* 하루 안에서는 메뉴가 다르고, 날이 지나면 반복 */
+        name=menu.name;side=menu.side;
+        if(m===state.meals-1&&fruits.length&&d%2===1){
+          const f=pick(fruits,d);
+          side+=(side?" · ":"")+"간식: "+f.n+(state.stage<=2?" 퓌레":"");
+          used.add(f.n);
         }
-        if(m===state.meals-1&&fruits.length&&d%2===0){side+=(side?" · ":"")+"간식: "+pick(fruits,d).n;used.add(pick(fruits,d).n);}
       }
       meals.push({name,side});
     }
     plan.push({day:days[d],meals});
   }
 
-  lastPlan={plan,used:[...used],newlyBought:newlyBought.map(g=>g.n),st};
+  lastPlan={plan,used:[...used],newlyBought:newlyBought.map(g=>g.n),st,pool1,pool2};
   renderResult();
   go("s-result");
 }
@@ -534,7 +560,7 @@ function renderResult(){
   document.getElementById("xTag").textContent=st.name+" ("+st.age+") · 하루 "+state.meals+"회";
   setView(viewMode);
   document.getElementById("rTag").textContent=st.name+" ("+st.age+") · 하루 "+state.meals+"회";
-  document.getElementById("rSub").textContent="일요일·수요일 두 번의 일괄조리로 일주일이 돌아가요.";
+  document.getElementById("rSub").textContent="메뉴가 반복되는 건 일부러예요 — 한 번 조리한 걸 2~3일 돌려먹는 일괄조리 방식이에요. 매일 새 메뉴 안 만들어도 돼요.";
 
   const pd=document.getElementById("planDays");pd.innerHTML="";
   plan.forEach((d,i)=>{
@@ -568,13 +594,15 @@ function renderResult(){
   const t1=Math.min(30+prot.length*8+veg.length*5,90);
   const t2=Math.min(20+Math.round(t1*0.5),60);
   const ba=document.getElementById("batchArea");
+  const p1names=lastPlan.pool1&&lastPlan.pool1.length?[...new Set(lastPlan.pool1.map(m=>m.name))].join(", "):"";
+  const p2names=lastPlan.pool2&&lastPlan.pool2.length?[...new Set(lastPlan.pool2.map(m=>m.name))].join(", "):"";
   ba.innerHTML=
    '<div class="batchcard"><h4>일요일 — 첫 조리 <span class="time">약 '+t1+'분</span></h4><ul>'+
    (prot.length?'<li>'+prot.join("·")+' 소분 & 큐브 만들기 (일주일치)</li>':"")+
    (veg.length?'<li>'+veg.join("·")+' 손질 & 데쳐서 큐브/소분</li>':"")+
-   '<li>월~수요일 식단 조리 & 소분 용기에 담아 냉장(2일)·냉동(3일 이상)</li></ul></div>'+
+   '<li><b>월~수 메뉴 '+(p1names?"("+p1names+")":"")+'</b> 몰아서 조리 → 끼니별 소분, 냉장(2일)·냉동(3일 이상)</li></ul></div>'+
    '<div class="batchcard"><h4>수요일 — 두 번째 조리 <span class="time">약 '+t2+'분</span></h4><ul>'+
-   '<li>일요일에 만든 큐브 꺼내서 목~일요일 식단 조리</li>'+
+   '<li>일요일에 만든 큐브 꺼내서 <b>목~일 메뉴 '+(p2names?"("+p2names+")":"")+'</b> 조리</li>'+
    '<li>손질이 다 되어 있어서 절반 시간이면 충분해요</li>'+
    '<li>주말 외출 예정이면 토·일 1끼는 시판 이유식으로 유연하게!</li></ul></div>';
 
