@@ -177,6 +177,12 @@ table.cal td .nb{display:inline-block;font-size:8.5px;color:var(--peach-dark);ba
   </div>
 
   <div class="card">
+    <h3>🥣 이유식 스타일</h3>
+    <div class="sub">중기·후기에 적용돼요 (완료기부터는 밥+반찬 구성)</div>
+    <div class="chips" id="styleChips"></div>
+  </div>
+
+  <div class="card">
     <h3>🔢 하루 이유식 횟수</h3>
     <div class="chips" id="mealChips"></div>
   </div>
@@ -343,7 +349,7 @@ const SOUP_T=["미역국(저염)","맑은 야채국","무국","배춧국","버�
 const VEGSIDE_T={"애호박":"애호박볶음","당근":"당근볶음","브로콜리":"브로콜리 무침","시금치":"시금치 무침","버섯":"버섯볶음","감자":"감자조림(저염)","청경채":"청경채 무침","파프리카":"파프리카볶음","배추":"배추 나물","무":"무 나물","옥수수":"옥수수 커널찜","완두콩":"완두콩 매시"};
 
 /* =============== STATE =============== */
-const state={age:null,stage:null,meals:3,owned:new Set(),allergy:new Set(),buy:"some",time:"normal"};
+const state={age:null,stage:null,meals:3,owned:new Set(),allergy:new Set(),buy:"some",time:"normal",style:"topping"};
 let lastPlan=null;
 
 /* =============== FORM BUILD =============== */
@@ -365,6 +371,11 @@ function setStage(id,auto){
   if(auto){h.style.display="block";h.textContent="→ "+STAGES[id-1].name+" 단계를 추천해요 (아래에서 바꿀 수 있어요)";}
   refreshIngLocks();
 }
+const styleBox=document.getElementById("styleChips");
+[["juk","🍲 죽 이유식 · 다 넣고 끓여요"],["topping","🍚 토핑 이유식 · 베이스+토핑 따로"]].forEach(([v,l])=>{
+  const c=chip(l,e=>{state.style=v;[...styleBox.children].forEach(x=>x.classList.remove("on"));e.target.classList.add("on");});
+  if(v==="topping")c.classList.add("on");styleBox.appendChild(c);
+});
 const mealBox=document.getElementById("mealChips");
 [1,2,3].forEach(n=>{const c=chip("하루 "+n+"회",e=>{state.meals=n;[...mealBox.children].forEach(x=>x.classList.remove("on"));e.target.classList.add("on");});if(n===3)c.classList.add("on");mealBox.appendChild(c);});
 
@@ -472,7 +483,11 @@ function generate(){
     if(veggies.length>1){v2=pick(veggies,i+1);if(v2.n===v1.n)v2=null;}
     used.add(pr.n);used.add(v1.n);if(v2)used.add(v2.n);
     if(state.stage<=3){
-      /* 엄마들이 실제 부르는 이름: 소고기애호박죽 */
+      if(state.style==="topping"){
+        /* 토핑 이유식: 베이스는 쌀죽/무른밥, 토핑 큐브를 따로 올려줌 */
+        return {name:"쌀"+st.form+" 베이스",side:"토핑: "+pr.n+"·"+v1.n+(v2?"·"+v2.n:"")};
+      }
+      /* 죽 이유식: 엄마들이 실제 부르는 이름 — 소고기애호박죽 */
       return {name:pr.n+v1.n+(v2?v2.n:"")+st.form,side:""};
     }
     if(state.time==="simple"){
@@ -543,7 +558,7 @@ function calHTML(plan,newlyBought,compact){
     plan.forEach(d=>{
       const meal=d.meals[m];
       if(!meal){h+="<td></td>";return;}
-      const isNew=newlyBought.some(nb=>meal.name.includes(nb));
+      const isNew=newlyBought.some(nb=>(meal.name+meal.side).includes(nb));
       h+="<td><span class='cname'>"+meal.name+(isNew?"<span class='nb'>NEW</span>":"")+"</span>"+
          (meal.side?"<span class='cside'>"+meal.side+"</span>":"")+"</td>";
     });
@@ -559,7 +574,8 @@ function renderResult(){
   document.getElementById("xTable").innerHTML=calHTML(plan,newlyBought,false);
   document.getElementById("xTag").textContent=st.name+" ("+st.age+") · 하루 "+state.meals+"회";
   setView(viewMode);
-  document.getElementById("rTag").textContent=st.name+" ("+st.age+") · 하루 "+state.meals+"회";
+  const styleLabel=(state.stage>=2&&state.stage<=3)?(state.style==="topping"?" · 토핑식":" · 죽식"):"";
+  document.getElementById("rTag").textContent=st.name+" ("+st.age+")"+styleLabel+" · 하루 "+state.meals+"회";
   document.getElementById("rSub").textContent="메뉴가 반복되는 건 일부러예요 — 한 번 조리한 걸 2~3일 돌려먹는 일괄조리 방식이에요. 매일 새 메뉴 안 만들어도 돼요.";
 
   const pd=document.getElementById("planDays");pd.innerHTML="";
@@ -570,7 +586,7 @@ function renderResult(){
     if(d.day==="수")batch='<span class="batch">🍳 일괄조리 DAY</span>';
     el.innerHTML='<div class="dayname">'+d.day+'요일 '+batch+'</div>'+
       d.meals.map((m,j)=>'<div class="meal"><span class="mno">'+(j+1)+'회</span><div><span class="mname">'+m.name+
-      (newlyBought.some(nb=>m.name.includes(nb))?'<span class="newbadge">NEW 재료</span>':"")+
+      (newlyBought.some(nb=>(m.name+m.side).includes(nb))?'<span class="newbadge">NEW 재료</span>':"")+
       '</span>'+(m.side?'<div class="mside">'+m.side+'</div>':"")+'</div></div>').join("");
     pd.appendChild(el);
   });
@@ -591,20 +607,34 @@ function renderResult(){
   const cubeIngs=used.filter(n=>{const g=ING.find(x=>x.n===n);return g&&g.cube;});
   const prot=used.filter(n=>{const g=ING.find(x=>x.n===n);return g&&g.protein;});
   const veg=cubeIngs.filter(n=>!prot.includes(n));
-  const t1=Math.min(30+prot.length*8+veg.length*5,90);
-  const t2=Math.min(20+Math.round(t1*0.5),60);
+  const isTopping=state.style==="topping"&&state.stage>=2&&state.stage<=3;
+  const t1=isTopping?Math.min(25+prot.length*6+veg.length*4,70):Math.min(30+prot.length*8+veg.length*5,90);
+  const t2=isTopping?15:Math.min(20+Math.round(t1*0.5),60);
   const ba=document.getElementById("batchArea");
   const p1names=lastPlan.pool1&&lastPlan.pool1.length?[...new Set(lastPlan.pool1.map(m=>m.name))].join(", "):"";
   const p2names=lastPlan.pool2&&lastPlan.pool2.length?[...new Set(lastPlan.pool2.map(m=>m.name))].join(", "):"";
-  ba.innerHTML=
-   '<div class="batchcard"><h4>일요일 — 첫 조리 <span class="time">약 '+t1+'분</span></h4><ul>'+
-   (prot.length?'<li>'+prot.join("·")+' 소분 & 큐브 만들기 (일주일치)</li>':"")+
-   (veg.length?'<li>'+veg.join("·")+' 손질 & 데쳐서 큐브/소분</li>':"")+
-   '<li><b>월~수 메뉴 '+(p1names?"("+p1names+")":"")+'</b> 몰아서 조리 → 끼니별 소분, 냉장(2일)·냉동(3일 이상)</li></ul></div>'+
-   '<div class="batchcard"><h4>수요일 — 두 번째 조리 <span class="time">약 '+t2+'분</span></h4><ul>'+
-   '<li>일요일에 만든 큐브 꺼내서 <b>목~일 메뉴 '+(p2names?"("+p2names+")":"")+'</b> 조리</li>'+
-   '<li>손질이 다 되어 있어서 절반 시간이면 충분해요</li>'+
-   '<li>주말 외출 예정이면 토·일 1끼는 시판 이유식으로 유연하게!</li></ul></div>';
+  if(isTopping){
+    ba.innerHTML=
+     '<div class="batchcard"><h4>일요일 — 큐브 데이 <span class="time">약 '+t1+'분</span></h4><ul>'+
+     (prot.length?'<li>토핑 큐브 만들기: '+prot.join("·")+' (일주일치 냉동)</li>':"")+
+     (veg.length?'<li>토핑 큐브 만들기: '+veg.join("·")+' 데쳐서 큐브 냉동</li>':"")+
+     '<li>베이스(쌀'+st.form+') 월~수 분량 끓여서 끼니별 소분</li>'+
+     '<li>끼니 때는 <b>베이스 데우고 + 큐브 올리기만</b> — 5분 컷</li></ul></div>'+
+     '<div class="batchcard"><h4>수요일 — 베이스만 보충 <span class="time">약 '+t2+'분</span></h4><ul>'+
+     '<li>베이스(쌀'+st.form+') 목~일 분량만 새로 끓이기</li>'+
+     '<li>토핑 큐브는 일요일 것 그대로 사용 — 데워서 올리면 끝</li>'+
+     '<li>주말 외출 예정이면 토·일 1끼는 시판 이유식으로 유연하게!</li></ul></div>';
+  }else{
+    ba.innerHTML=
+     '<div class="batchcard"><h4>일요일 — 첫 조리 <span class="time">약 '+t1+'분</span></h4><ul>'+
+     (prot.length?'<li>'+prot.join("·")+' 소분 & 큐브 만들기 (일주일치)</li>':"")+
+     (veg.length?'<li>'+veg.join("·")+' 손질 & 데쳐서 큐브/소분</li>':"")+
+     '<li><b>월~수 메뉴 '+(p1names?"("+p1names+")":"")+'</b> 몰아서 조리 → 끼니별 소분, 냉장(2일)·냉동(3일 이상)</li></ul></div>'+
+     '<div class="batchcard"><h4>수요일 — 두 번째 조리 <span class="time">약 '+t2+'분</span></h4><ul>'+
+     '<li>일요일에 만든 큐브 꺼내서 <b>목~일 메뉴 '+(p2names?"("+p2names+")":"")+'</b> 조리</li>'+
+     '<li>손질이 다 되어 있어서 절반 시간이면 충분해요</li>'+
+     '<li>주말 외출 예정이면 토·일 1끼는 시판 이유식으로 유연하게!</li></ul></div>';
+  }
 
   /* tip */
   const tips=[
