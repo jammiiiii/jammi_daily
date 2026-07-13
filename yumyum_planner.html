@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>냉장고 이유식 플래너 — 육퇴를 앞당기는 7일 식단</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+:root{
+  --bg:#FFF9F2; --card:#FFFFFF; --peach:#F0977B; --peach-dark:#E07E60; --peach-soft:#FCEDE4;
+  --sage:#8FAE88; --sage-soft:#EEF4EC; --ink:#4A3F35; --ink-soft:#8C7F72; --line:#F1E5D8;
+  --yellow-soft:#FBF3DC; --radius:18px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased;}
+.wrap{max-width:520px;margin:0 auto;padding:0 18px 60px;}
+.screen{display:none;}
+.screen.active{display:block;animation:fade .35s ease;}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ---------- HERO ---------- */
+.hero{text-align:center;padding:64px 10px 40px;}
+.hero .emoji{font-size:56px;display:block;margin-bottom:14px;}
+.hero h1{font-size:27px;font-weight:800;letter-spacing:-.5px;margin-bottom:12px;}
+.hero h1 span{color:var(--peach-dark);}
+.hero p{color:var(--ink-soft);font-size:15px;margin-bottom:30px;}
+.hero .feat{display:flex;flex-direction:column;gap:10px;margin:0 auto 34px;max-width:340px;text-align:left;}
+.hero .feat div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;font-size:14px;box-shadow:0 2px 8px rgba(160,120,90,.06);}
+.hero .feat b{color:var(--peach-dark);}
+.byline{margin-top:26px;font-size:12.5px;color:var(--ink-soft);}
+
+/* ---------- BUTTONS ---------- */
+.btn{display:block;width:100%;border:none;border-radius:16px;padding:17px;font-size:17px;font-weight:700;cursor:pointer;font-family:inherit;transition:transform .1s ease, box-shadow .15s;}
+.btn:active{transform:scale(.98);}
+.btn-primary{background:linear-gradient(135deg,var(--peach),var(--peach-dark));color:#fff;box-shadow:0 6px 16px rgba(224,126,96,.35);}
+.btn-ghost{background:var(--card);color:var(--ink);border:1.5px solid var(--line);}
+.btn-row{display:flex;gap:10px;margin-top:12px;}
+.btn-row .btn{padding:14px;font-size:14.5px;}
+
+/* ---------- FORM ---------- */
+.formhead{padding:34px 4px 6px;}
+.formhead h2{font-size:21px;font-weight:800;}
+.formhead p{font-size:13.5px;color:var(--ink-soft);margin-top:4px;}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 18px;margin-top:16px;box-shadow:0 2px 10px rgba(160,120,90,.05);}
+.card h3{font-size:15.5px;font-weight:800;margin-bottom:4px;}
+.card .sub{font-size:12.5px;color:var(--ink-soft);margin-bottom:12px;}
+.chips{display:flex;flex-wrap:wrap;gap:8px;}
+.chip{border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:9px 15px;font-size:14px;cursor:pointer;font-family:inherit;transition:all .12s;user-select:none;}
+.chip.on{background:var(--peach-soft);border-color:var(--peach);color:var(--peach-dark);font-weight:700;}
+.chip:disabled{opacity:.35;cursor:not-allowed;text-decoration:line-through;}
+.chip.ex.on{background:#FDECEC;border-color:#E48989;color:#C75454;}
+.catlabel{width:100%;font-size:12px;font-weight:700;color:var(--ink-soft);margin:10px 0 2px;letter-spacing:.3px;}
+.catlabel:first-child{margin-top:0;}
+.stagehint{margin-top:10px;font-size:12.5px;color:var(--sage);font-weight:700;display:none;}
+.warn{display:none;margin-top:14px;background:#FDF3E7;border:1px solid #F0D9B8;border-radius:12px;padding:12px 14px;font-size:13px;color:#9A6B2F;}
+
+/* ---------- RESULT ---------- */
+.result-head{padding:30px 4px 4px;}
+.result-head .tag{display:inline-block;background:var(--sage-soft);color:var(--sage);font-weight:800;font-size:12px;border-radius:999px;padding:5px 12px;margin-bottom:10px;}
+.result-head h2{font-size:22px;font-weight:800;letter-spacing:-.4px;}
+.result-head p{font-size:13.5px;color:var(--ink-soft);margin-top:5px;}
+.day{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px 16px;margin-top:11px;box-shadow:0 2px 8px rgba(160,120,90,.05);}
+.day .dayname{font-size:14px;font-weight:800;color:var(--peach-dark);margin-bottom:8px;display:flex;align-items:center;gap:7px;}
+.day .dayname .batch{font-size:10.5px;background:var(--yellow-soft);color:#A5813A;border-radius:6px;padding:2px 7px;font-weight:700;}
+.meal{display:flex;gap:9px;padding:7px 0;border-top:1px dashed var(--line);font-size:14px;align-items:baseline;}
+.meal:first-of-type{border-top:none;}
+.meal .mno{flex:none;font-size:11px;font-weight:800;color:#fff;background:var(--sage);border-radius:6px;padding:2px 7px;position:relative;top:-1px;}
+.meal .mname{font-weight:600;}
+.meal .mside{color:var(--ink-soft);font-size:12.5px;}
+.newbadge{font-size:10px;color:var(--peach-dark);background:var(--peach-soft);border-radius:5px;padding:1px 5px;font-weight:800;margin-left:4px;vertical-align:1px;}
+.sect{margin-top:26px;}
+.sect h3{font-size:16.5px;font-weight:800;display:flex;gap:8px;align-items:center;margin-bottom:4px;}
+.sect .sub{font-size:12.5px;color:var(--ink-soft);margin-bottom:10px;}
+.inglist{display:flex;flex-wrap:wrap;gap:8px;}
+.ing{border-radius:999px;padding:8px 14px;font-size:13.5px;font-weight:600;}
+.ing.have{background:var(--sage-soft);color:#5F7F58;}
+.ing.buy{background:var(--peach-soft);color:var(--peach-dark);}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--ink-soft);margin-top:10px;}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;}
+.batchcard{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--peach);border-radius:14px;padding:16px;margin-top:10px;}
+.batchcard h4{font-size:15px;font-weight:800;display:flex;justify-content:space-between;align-items:center;}
+.batchcard h4 .time{font-size:12.5px;background:var(--peach-soft);color:var(--peach-dark);border-radius:999px;padding:4px 11px;font-weight:800;}
+.batchcard ul{list-style:none;margin-top:9px;}
+.batchcard li{font-size:13.5px;padding:5px 0 5px 22px;position:relative;color:#5d5248;}
+.batchcard li::before{content:"✓";position:absolute;left:2px;color:var(--sage);font-weight:800;}
+.tipbox{background:var(--sage-soft);border-radius:14px;padding:15px 16px;font-size:13px;color:#55704E;margin-top:26px;}
+.tipbox b{display:block;margin-bottom:4px;font-size:13.5px;}
+.disclaimer{font-size:11.5px;color:#B7A897;margin-top:26px;text-align:center;line-height:1.6;}
+.sticky-actions{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding:20px 0 8px;margin-top:30px;}
+#captureArea{background:var(--bg);}
+
+/* ---------- VIEW TOGGLE ---------- */
+.viewtoggle{display:flex;background:#F3E9DD;border-radius:12px;padding:4px;margin-top:16px;}
+.viewtoggle button{flex:1;border:none;background:transparent;font-family:inherit;font-size:13.5px;font-weight:700;color:var(--ink-soft);padding:9px;border-radius:9px;cursor:pointer;transition:all .15s;}
+.viewtoggle button.on{background:#fff;color:var(--peach-dark);box-shadow:0 2px 6px rgba(160,120,90,.15);}
+
+/* ---------- CALENDAR VIEW ---------- */
+.cal-wrap{margin-top:14px;overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:14px;border:1px solid var(--line);background:#fff;scroll-snap-type:x proximity;box-shadow:0 2px 10px rgba(160,120,90,.06);}
+.cal-wrap::-webkit-scrollbar{height:5px;}
+.cal-wrap::-webkit-scrollbar-thumb{background:#E7D6C4;border-radius:99px;}
+table.cal{border-collapse:collapse;table-layout:fixed;}
+table.cal th,table.cal td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);vertical-align:top;}
+table.cal th:last-child,table.cal td:last-child{border-right:none;}
+table.cal thead th{position:sticky;top:0;background:var(--peach-soft);color:var(--peach-dark);font-size:12.5px;font-weight:800;padding:9px 6px;min-width:108px;width:108px;text-align:center;scroll-snap-align:start;}
+table.cal thead th.batchday{background:var(--yellow-soft);color:#A5813A;}
+table.cal thead th .bd{display:block;font-size:9.5px;font-weight:800;margin-top:2px;}
+table.cal th.mealcol{position:sticky;left:0;background:#FBF6EF;min-width:44px;width:44px;font-size:10.5px;font-weight:800;color:var(--ink-soft);padding:8px 4px;text-align:center;z-index:2;}
+table.cal thead th.corner{left:0;z-index:3;background:#F7EBDD;min-width:44px;width:44px;}
+table.cal td{padding:8px 7px;font-size:11.5px;line-height:1.4;background:#fff;}
+table.cal td .cname{font-weight:700;display:block;}
+table.cal td .cside{display:block;color:var(--ink-soft);font-size:10px;margin-top:3px;}
+table.cal td .nb{display:inline-block;font-size:8.5px;color:var(--peach-dark);background:var(--peach-soft);border-radius:4px;padding:0 4px;font-weight:800;margin-left:3px;vertical-align:1px;}
+.swipehint{font-size:11px;color:#C4B4A2;text-align:center;margin-top:7px;}
+
+/* ---------- EXPORT (hidden full-width calendar for image save) ---------- */
+#exportCal{position:absolute;left:-99999px;top:0;width:1120px;background:var(--bg);padding:36px;}
+#exportCal .xhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:18px;}
+#exportCal .xhead h2{font-size:26px;font-weight:800;}
+#exportCal .xhead span{font-size:14px;color:var(--ink-soft);}
+#exportCal table.cal{width:100%;}
+#exportCal table.cal thead th{min-width:0;width:auto;position:static;}
+#exportCal table.cal th.mealcol{position:static;width:52px;min-width:52px;}
+#exportCal .xfoot{margin-top:16px;font-size:12.5px;color:var(--ink-soft);display:flex;justify-content:space-between;}
+#exportCal .cal-wrap{overflow:visible;}
+
+@media (max-width:380px){
+  .hero h1{font-size:23px;}
+  .chip{padding:8px 12px;font-size:13px;}
+  table.cal thead th{min-width:96px;width:96px;}
+}
+@media print{
+  body *{visibility:hidden;} #captureArea,#captureArea *{visibility:visible;}
+  #captureArea{position:absolute;top:0;left:0;width:100%;}
+  .sticky-actions{display:none;}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ========== SCREEN 1 : HERO ========== -->
+<section class="screen active" id="s-hero">
+  <div class="hero">
+    <span class="emoji">🥕🍚</span>
+    <h1>냉장고 속 재료로<br><span>7일 이유식</span> 짜드려요</h1>
+    <p>메뉴 고민, 장보기, 조리 계획까지 3분이면 끝.<br>육퇴가 빨라집니다.</p>
+    <div class="feat">
+      <div>🧊 <b>냉장고 재료 기준</b> — 있는 재료로 먼저 짜요</div>
+      <div>🛒 <b>장보기 목록</b> — 살 것만 딱 정리</div>
+      <div>⏰ <b>주 2회 일괄조리 스케줄</b> — 매일 안 만들어도 돼요</div>
+    </div>
+    <button class="btn btn-primary" onclick="go('s-form')">우리 아기 식단 만들기</button>
+    <div class="byline">made with 💛 by @jammi_daily · 소율이와 고양이들</div>
+  </div>
+</section>
+
+<!-- ========== SCREEN 2 : FORM ========== -->
+<section class="screen" id="s-form">
+  <div class="formhead">
+    <h2>몇 가지만 눌러주세요</h2>
+    <p>타이핑 없이 전부 선택으로 끝나요.</p>
+  </div>
+
+  <div class="card">
+    <h3>👶 아이 개월 수</h3>
+    <div class="sub">선택하면 단계를 추천해드려요</div>
+    <div class="chips" id="ageChips"></div>
+    <div class="stagehint" id="stageHint"></div>
+  </div>
+
+  <div class="card">
+    <h3>🍽️ 이유식 단계</h3>
+    <div class="chips" id="stageChips"></div>
+  </div>
+
+  <div class="card">
+    <h3>🔢 하루 이유식 횟수</h3>
+    <div class="chips" id="mealChips"></div>
+  </div>
+
+  <div class="card">
+    <h3>🧊 집에 있는 재료</h3>
+    <div class="sub">지금 냉장고·팬트리에 있는 것만 선택 (단계에 안 맞는 재료는 자동으로 잠겨요)</div>
+    <div class="chips" id="ingChips"></div>
+  </div>
+
+  <div class="card">
+    <h3>🚫 알레르기 · 제외할 재료</h3>
+    <div class="sub">선택한 재료는 식단에서 완전히 빠져요</div>
+    <div class="chips" id="allergyChips"></div>
+  </div>
+
+  <div class="card">
+    <h3>🛒 새 재료 구매</h3>
+    <div class="chips" id="buyChips"></div>
+  </div>
+
+  <div class="card">
+    <h3>⏱️ 조리 가능 시간</h3>
+    <div class="chips" id="timeChips"></div>
+  </div>
+
+  <div class="warn" id="formWarn"></div>
+
+  <div class="sticky-actions">
+    <button class="btn btn-primary" onclick="generate()">7일 식단 만들기 ✨</button>
+    <div class="btn-row"><button class="btn btn-ghost" onclick="go('s-hero')">← 처음으로</button></div>
+  </div>
+</section>
+
+<!-- ========== SCREEN 3 : RESULT ========== -->
+<section class="screen" id="s-result">
+  <div id="captureArea">
+    <div class="result-head">
+      <span class="tag" id="rTag"></span>
+      <h2>이번 주 이유식 식단표</h2>
+      <p id="rSub"></p>
+    </div>
+
+    <div class="viewtoggle">
+      <button id="vtCal" class="on" onclick="setView('cal')">🗓️ 캘린더 보기</button>
+      <button id="vtList" onclick="setView('list')">📋 리스트 보기</button>
+    </div>
+
+    <div class="cal-wrap" id="calWrap">
+      <table class="cal" id="calTable"></table>
+    </div>
+    <div class="swipehint" id="swipeHint">👉 옆으로 밀어서 일주일 보기</div>
+
+    <div id="planDays"></div>
+
+    <div class="sect">
+      <h3>🧾 재료 정리</h3>
+      <div class="sub">이번 주에 쓰는 재료예요</div>
+      <div class="inglist" id="ingSummary"></div>
+      <div class="legend">
+        <span><i style="background:#8FAE88"></i>집에 있음</span>
+        <span><i style="background:#F0977B"></i>구매 필요</span>
+      </div>
+    </div>
+
+    <div class="sect">
+      <h3>🛒 장보기 목록</h3>
+      <div class="sub">이것만 사오면 돼요</div>
+      <div class="inglist" id="shopList"></div>
+    </div>
+
+    <div class="sect">
+      <h3>⏰ 주 2회 일괄조리 스케줄</h3>
+      <div class="sub">매일 만들지 마세요. 두 번만 서면 일주일이 돌아가요.</div>
+      <div id="batchArea"></div>
+    </div>
+
+    <div class="tipbox" id="tipBox"></div>
+    <div class="disclaimer">본 식단은 일반적인 이유식 단계 가이드를 바탕으로 자동 구성된 참고용 식단입니다.<br>의학적 지침이 아니며, 알레르기 이력이 있거나 새 재료를 처음 시도할 때는<br>소량씩 · 오전에 · 3일 간격으로 시도하고 소아과 전문의와 상의하세요.</div>
+  </div>
+
+  <div class="sticky-actions">
+    <button class="btn btn-primary" onclick="generate()">🔄 메뉴 다시 생성</button>
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="saveImage()">🖼️ 이미지 저장</button>
+      <button class="btn btn-ghost" onclick="window.print()">📄 PDF 저장</button>
+    </div>
+    <div class="btn-row"><button class="btn btn-ghost" onclick="go('s-form')">← 조건 다시 고르기</button></div>
+  </div>
+</section>
+
+</div>
+
+<!-- hidden full-width calendar used only for image export -->
+<div id="exportCal">
+  <div class="xhead"><h2>🥕 이번 주 이유식 식단표</h2><span id="xTag"></span></div>
+  <div class="cal-wrap"><table class="cal" id="xTable"></table></div>
+  <div class="xfoot"><span>🍳 일요일·수요일 = 일괄조리 DAY</span><span>made with 💛 by @jammi_daily</span></div>
+</div>
+
+<script>
+/* =============== DATA =============== */
+/* stage: 1초기 2중기 3후기 4완료기 5유아식 */
+const STAGES=[
+ {id:1,name:"초기",age:"5~6개월",rice:"쌀미음",form:"미음"},
+ {id:2,name:"중기",age:"7~9개월",rice:"쌀죽",form:"죽"},
+ {id:3,name:"후기",age:"10~12개월",rice:"무른밥",form:"무른밥"},
+ {id:4,name:"완료기",age:"13~15개월",rice:"진밥",form:"진밥"},
+ {id:5,name:"유아식",age:"16개월~",rice:"밥",form:"밥"}
+];
+const AGES=[
+ {label:"5~6개월",stage:1},{label:"7~9개월",stage:2},{label:"10~12개월",stage:3},
+ {label:"13~15개월",stage:4},{label:"16~24개월",stage:5},{label:"25개월 이상",stage:5}
+];
+const ING=[
+ /* 곡류·기본 */
+ {n:"오트밀",cat:"곡류·기본",min:2,cube:false,emoji:"🌾"},
+ {n:"감자",cat:"곡류·기본",min:1,cube:true,emoji:"🥔"},
+ {n:"고구마",cat:"곡류·기본",min:1,cube:true,emoji:"🍠"},
+ {n:"단호박",cat:"곡류·기본",min:1,cube:true,emoji:"🎃"},
+ /* 단백질 */
+ {n:"소고기",cat:"단백질",min:2,cube:true,protein:true,emoji:"🥩"},
+ {n:"닭고기",cat:"단백질",min:2,cube:true,protein:true,emoji:"🍗"},
+ {n:"돼지고기",cat:"단백질",min:4,cube:true,protein:true,emoji:"🥓"},
+ {n:"흰살생선",cat:"단백질",min:2,cube:true,protein:true,allergen:"생선",emoji:"🐟"},
+ {n:"두부",cat:"단백질",min:2,cube:false,protein:true,allergen:"콩",emoji:"⬜"},
+ {n:"계란",cat:"단백질",min:3,cube:false,protein:true,allergen:"계란",emoji:"🥚"},
+ {n:"새우",cat:"단백질",min:4,cube:true,protein:true,allergen:"새우",emoji:"🦐"},
+ /* 채소 */
+ {n:"당근",cat:"채소",min:1,cube:true,emoji:"🥕"},
+ {n:"애호박",cat:"채소",min:1,cube:true,emoji:"🥒"},
+ {n:"브로콜리",cat:"채소",min:1,cube:true,emoji:"🥦"},
+ {n:"시금치",cat:"채소",min:2,cube:true,emoji:"🌿"},
+ {n:"양파",cat:"채소",min:2,cube:true,emoji:"🧅"},
+ {n:"배추",cat:"채소",min:1,cube:true,emoji:"🥬"},
+ {n:"무",cat:"채소",min:2,cube:true,emoji:"⚪"},
+ {n:"버섯",cat:"채소",min:3,cube:true,emoji:"🍄"},
+ {n:"청경채",cat:"채소",min:2,cube:true,emoji:"🥗"},
+ {n:"완두콩",cat:"채소",min:2,cube:true,allergen:"콩",emoji:"🫛"},
+ {n:"파프리카",cat:"채소",min:3,cube:true,emoji:"🫑"},
+ {n:"옥수수",cat:"채소",min:3,cube:true,emoji:"🌽"},
+ {n:"토마토",cat:"채소",min:3,cube:false,allergen:"토마토",emoji:"🍅"},
+ /* 과일·기타 */
+ {n:"사과",cat:"과일·기타",min:1,cube:false,emoji:"🍎"},
+ {n:"배",cat:"과일·기타",min:1,cube:false,emoji:"🍐"},
+ {n:"바나나",cat:"과일·기타",min:2,cube:false,emoji:"🍌"},
+ {n:"아보카도",cat:"과일·기타",min:2,cube:false,emoji:"🥑"},
+ {n:"치즈",cat:"과일·기타",min:3,cube:false,allergen:"우유",emoji:"🧀"},
+ {n:"김",cat:"과일·기타",min:4,cube:false,emoji:"⬛"}
+];
+const ALLERGENS=["계란","우유","밀","콩","생선","새우","땅콩","토마토"];
+/* 완료기·유아식 반찬/국 템플릿 */
+const SIDE_T={
+ "소고기":["소고기 야채볶음","소고기 장조림(저염)","소고기 완자"],
+ "닭고기":["닭고기 야채볶음","닭안심 구이","닭고기 완자"],
+ "돼지고기":["돼지고기 야채볶음","등심 구이"],
+ "흰살생선":["생선 구이","생선 완자"],
+ "두부":["두부 부침","두부 스크램블"],
+ "계란":["계란찜","계란말이","스크램블에그"],
+ "새우":["새우 완자","새우 야채볶음"]
+};
+const SOUP_T=["미역국(저염)","맑은 야채국","무국","배춧국","버섯국"];
+const VEGSIDE_T={"애호박":"애호박볶음","당근":"당근볶음","브로콜리":"브로콜리 무침","시금치":"시금치 무침","버섯":"버섯볶음","감자":"감자조림(저염)","청경채":"청경채 무침","파프리카":"파프리카볶음","배추":"배추 나물","무":"무 나물","옥수수":"옥수수 커널찜","완두콩":"완두콩 매시"};
+
+/* =============== STATE =============== */
+const state={age:null,stage:null,meals:3,owned:new Set(),allergy:new Set(),buy:"some",time:"normal"};
+let lastPlan=null;
+
+/* =============== FORM BUILD =============== */
+function chip(label,onclick,cls){const b=document.createElement("button");b.type="button";b.className="chip"+(cls?" "+cls:"");b.textContent=label;b.onclick=onclick;return b;}
+function go(id){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));document.getElementById(id).classList.add("active");window.scrollTo(0,0);}
+
+const ageBox=document.getElementById("ageChips");
+AGES.forEach((a,i)=>{ageBox.appendChild(chip(a.label,e=>{
+  state.age=a.label;[...ageBox.children].forEach(c=>c.classList.remove("on"));e.target.classList.add("on");
+  setStage(a.stage,true);
+}));});
+
+const stageBox=document.getElementById("stageChips");
+STAGES.forEach(s=>{const c=chip(s.name+" · "+s.age,e=>setStage(s.id,false));c.dataset.sid=s.id;stageBox.appendChild(c);});
+function setStage(id,auto){
+  state.stage=id;
+  [...stageBox.children].forEach(c=>c.classList.toggle("on",+c.dataset.sid===id));
+  const h=document.getElementById("stageHint");
+  if(auto){h.style.display="block";h.textContent="→ "+STAGES[id-1].name+" 단계를 추천해요 (아래에서 바꿀 수 있어요)";}
+  refreshIngLocks();
+}
+const mealBox=document.getElementById("mealChips");
+[1,2,3].forEach(n=>{const c=chip("하루 "+n+"회",e=>{state.meals=n;[...mealBox.children].forEach(x=>x.classList.remove("on"));e.target.classList.add("on");});if(n===3)c.classList.add("on");mealBox.appendChild(c);});
+
+const ingBox=document.getElementById("ingChips");
+(function(){
+  let cat="";
+  ING.forEach(g=>{
+    if(g.cat!==cat){cat=g.cat;const l=document.createElement("div");l.className="catlabel";l.textContent=cat;ingBox.appendChild(l);}
+    const c=chip(g.emoji+" "+g.n,e=>{
+      if(c.disabled)return;
+      if(state.owned.has(g.n)){state.owned.delete(g.n);c.classList.remove("on");}
+      else{state.owned.add(g.n);c.classList.add("on");}
+    });
+    c.dataset.ing=g.n;ingBox.appendChild(c);
+  });
+})();
+function refreshIngLocks(){
+  [...ingBox.querySelectorAll(".chip")].forEach(c=>{
+    const g=ING.find(x=>x.n===c.dataset.ing);if(!g)return;
+    const locked=state.stage&&g.min>state.stage;
+    c.disabled=locked;
+    if(locked&&state.owned.has(g.n)){state.owned.delete(g.n);c.classList.remove("on");}
+  });
+}
+const alBox=document.getElementById("allergyChips");
+ALLERGENS.forEach(a=>{alBox.appendChild(chip("🚫 "+a,e=>{
+  if(state.allergy.has(a)){state.allergy.delete(a);e.target.classList.remove("on");}
+  else{state.allergy.add(a);e.target.classList.add("on");}
+},"ex"));});
+
+const buyBox=document.getElementById("buyChips");
+[["none","있는 재료로만"],["some","3개까지 구매 OK"],["any","상관없어요"]].forEach(([v,l],i)=>{
+  const c=chip(l,e=>{state.buy=v;[...buyBox.children].forEach(x=>x.classList.remove("on"));e.target.classList.add("on");});
+  if(v==="some")c.classList.add("on");buyBox.appendChild(c);
+});
+const timeBox=document.getElementById("timeChips");
+[["simple","간단히 (한 그릇)"],["normal","보통"],["free","상관없음"]].forEach(([v,l])=>{
+  const c=chip(l,e=>{state.time=v;[...timeBox.children].forEach(x=>x.classList.remove("on"));e.target.classList.add("on");});
+  if(v==="normal")c.classList.add("on");timeBox.appendChild(c);
+});
+
+/* =============== GENERATION =============== */
+function shuffle(a){const r=[...a];for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];}return r;}
+function pick(a,i){return a[i%a.length];}
+
+function generate(){
+  const warn=document.getElementById("formWarn");warn.style.display="none";
+  if(!state.stage){warn.style.display="block";warn.textContent="⚠️ 이유식 단계를 먼저 선택해주세요!";go("s-form");window.scrollTo(0,0);return;}
+  const st=STAGES[state.stage-1];
+
+  /* usable pool */
+  const usable=ING.filter(g=>g.min<=state.stage&&!(g.allergen&&state.allergy.has(g.allergen))&&!state.allergy.has(g.n));
+  const ownedU=usable.filter(g=>state.owned.has(g.n));
+  const notOwned=usable.filter(g=>!state.owned.has(g.n));
+  const buyLimit=state.buy==="none"?0:(state.buy==="some"?3:8);
+
+  /* build working pool: owned first, then fill with purchasable */
+  let proteins=ownedU.filter(g=>g.protein);
+  let veggies=ownedU.filter(g=>!g.protein&&(g.cat==="채소"||g.cat==="곡류·기본"));
+  let fruits=ownedU.filter(g=>g.cat==="과일·기타");
+  const newlyBought=[];
+  function buyFill(pool,src,need){
+    const cands=shuffle(src);
+    for(const c of cands){
+      if(pool.length>=need||newlyBought.length>=buyLimit)break;
+      pool.push(c);newlyBought.push(c);
+    }
+  }
+  /* 최소 필요량: 단백질 2종(초기는 0~1), 채소 3종 */
+  const needP=state.stage===1?0:2, needV=3;
+  if(proteins.length<needP)buyFill(proteins,notOwned.filter(g=>g.protein),needP);
+  if(veggies.length<needV)buyFill(veggies,notOwned.filter(g=>!g.protein&&(g.cat==="채소"||g.cat==="곡류·기본")),needV);
+
+  if(state.stage>1&&proteins.length===0){
+    warn.style.display="block";warn.textContent="⚠️ 단백질 재료가 하나도 없어요. 소고기·닭고기·두부 중 하나를 보유 재료로 선택하거나, 새 재료 구매를 허용해주세요. (성장기엔 철분 공급이 중요해요)";
+    go("s-form");return;
+  }
+  if(veggies.length===0){
+    warn.style.display="block";warn.textContent="⚠️ 채소 재료가 없어요. 채소를 1개 이상 선택하거나 구매를 허용해주세요.";
+    go("s-form");return;
+  }
+
+  proteins=shuffle(proteins);veggies=shuffle(veggies);fruits=shuffle(fruits);
+  const days=["월","화","수","목","금","토","일"];
+  const used=new Set();
+  const plan=[];
+
+  for(let d=0;d<7;d++){
+    const meals=[];
+    for(let m=0;m<state.meals;m++){
+      const idx=d*state.meals+m;
+      let name="",side="";
+      if(state.stage===1){
+        /* 초기: 쌀미음 + 단일 재료, 3일 주기로 재료 교체 */
+        const vi=Math.floor(d/3)%Math.max(veggies.length,1);
+        const v=veggies[vi];
+        name=(d<1?"쌀미음":v.n+" 미음");
+        if(d>=1)used.add(v.n);
+        side=d>=1&&d%3===0&&m===0?"새 재료는 오전에, 소량부터":"";
+      }else if(state.stage<=3){
+        /* 중기·후기: 단백질+채소 죽/무른밥 */
+        const pr=pick(proteins,Math.floor(idx/2));
+        const v1=pick(veggies,idx), v2=veggies.length>1?pick(veggies,idx+3):null;
+        name=pr.n+"·"+v1.n+(v2&&v2.n!==v1.n?"·"+v2.n:"")+" "+st.form;
+        used.add(pr.n);used.add(v1.n);if(v2)used.add(v2.n);
+        if(m===state.meals-1&&fruits.length&&d%2===1){side="간식: "+pick(fruits,d).n+" 퓌레";used.add(pick(fruits,d).n);}
+      }else{
+        /* 완료기·유아식: 밥 + 반찬 (+국) */
+        const pr=pick(proteins,Math.floor(idx/2));
+        const mains=SIDE_T[pr.n]||[pr.n+" 볶음"];
+        const main=pick(mains,Math.floor(idx/3));
+        const v1=pick(veggies,idx);
+        const vs=VEGSIDE_T[v1.n]||(v1.n+" 무침");
+        used.add(pr.n);used.add(v1.n);
+        if(state.time==="simple"){
+          /* 한 그릇: 덮밥/볶음밥 */
+          name=pr.n+"·"+v1.n+" "+pick(["덮밥","볶음밥","진밥볶음"],idx);
+        }else{
+          name=st.rice+" + "+main;
+          side=vs+(state.time==="free"?" · "+pick(SOUP_T,d):"");
+        }
+        if(m===state.meals-1&&fruits.length&&d%2===0){side+=(side?" · ":"")+"간식: "+pick(fruits,d).n;used.add(pick(fruits,d).n);}
+      }
+      meals.push({name,side});
+    }
+    plan.push({day:days[d],meals});
+  }
+
+  lastPlan={plan,used:[...used],newlyBought:newlyBought.map(g=>g.n),st};
+  renderResult();
+  go("s-result");
+}
+
+/* =============== RENDER =============== */
+let viewMode="cal";
+function setView(v){
+  viewMode=v;
+  document.getElementById("vtCal").classList.toggle("on",v==="cal");
+  document.getElementById("vtList").classList.toggle("on",v==="list");
+  document.getElementById("calWrap").style.display=v==="cal"?"block":"none";
+  document.getElementById("swipeHint").style.display=v==="cal"?"block":"none";
+  document.getElementById("planDays").style.display=v==="list"?"block":"none";
+}
+function calHTML(plan,newlyBought,compact){
+  const batchDays=["일","수"];
+  let h="<thead><tr><th class='mealcol corner'>끼니</th>";
+  plan.forEach(d=>{
+    const b=batchDays.includes(d.day);
+    h+="<th"+(b?" class='batchday'":"")+">"+d.day+"요일"+(b?"<span class='bd'>🍳 일괄조리</span>":"")+"</th>";
+  });
+  h+="</tr></thead><tbody>";
+  for(let m=0;m<state.meals;m++){
+    h+="<tr><th class='mealcol'>"+(m+1)+"회</th>";
+    plan.forEach(d=>{
+      const meal=d.meals[m];
+      if(!meal){h+="<td></td>";return;}
+      const isNew=newlyBought.some(nb=>meal.name.includes(nb));
+      h+="<td><span class='cname'>"+meal.name+(isNew?"<span class='nb'>NEW</span>":"")+"</span>"+
+         (meal.side?"<span class='cside'>"+meal.side+"</span>":"")+"</td>";
+    });
+    h+="</tr>";
+  }
+  h+="</tbody>";
+  return h;
+}
+function renderResult(){
+  const {plan,used,newlyBought,st}=lastPlan;
+  /* calendar (mobile, horizontal scroll) + hidden export version */
+  document.getElementById("calTable").innerHTML=calHTML(plan,newlyBought,true);
+  document.getElementById("xTable").innerHTML=calHTML(plan,newlyBought,false);
+  document.getElementById("xTag").textContent=st.name+" ("+st.age+") · 하루 "+state.meals+"회";
+  setView(viewMode);
+  document.getElementById("rTag").textContent=st.name+" ("+st.age+") · 하루 "+state.meals+"회";
+  document.getElementById("rSub").textContent="일요일·수요일 두 번의 일괄조리로 일주일이 돌아가요.";
+
+  const pd=document.getElementById("planDays");pd.innerHTML="";
+  plan.forEach((d,i)=>{
+    const el=document.createElement("div");el.className="day";
+    let batch="";
+    if(d.day==="일")batch='<span class="batch">🍳 일괄조리 DAY</span>';
+    if(d.day==="수")batch='<span class="batch">🍳 일괄조리 DAY</span>';
+    el.innerHTML='<div class="dayname">'+d.day+'요일 '+batch+'</div>'+
+      d.meals.map((m,j)=>'<div class="meal"><span class="mno">'+(j+1)+'회</span><div><span class="mname">'+m.name+
+      (newlyBought.some(nb=>m.name.includes(nb))?'<span class="newbadge">NEW 재료</span>':"")+
+      '</span>'+(m.side?'<div class="mside">'+m.side+'</div>':"")+'</div></div>').join("");
+    pd.appendChild(el);
+  });
+
+  /* ingredient summary */
+  const sum=document.getElementById("ingSummary");sum.innerHTML="";
+  const shop=document.getElementById("shopList");shop.innerHTML="";
+  let shopCount=0;
+  used.forEach(n=>{
+    const g=ING.find(x=>x.n===n);const have=state.owned.has(n);
+    const s=document.createElement("span");s.className="ing "+(have?"have":"buy");
+    s.textContent=(g?g.emoji+" ":"")+n;sum.appendChild(s);
+    if(!have){const b=s.cloneNode(true);shop.appendChild(b);shopCount++;}
+  });
+  if(!shopCount){shop.innerHTML='<span class="ing have">🎉 집에 있는 재료로 충분해요! 장보기 없이 시작하세요</span>';}
+
+  /* batch schedule */
+  const cubeIngs=used.filter(n=>{const g=ING.find(x=>x.n===n);return g&&g.cube;});
+  const prot=used.filter(n=>{const g=ING.find(x=>x.n===n);return g&&g.protein;});
+  const veg=cubeIngs.filter(n=>!prot.includes(n));
+  const t1=Math.min(30+prot.length*8+veg.length*5,90);
+  const t2=Math.min(20+Math.round(t1*0.5),60);
+  const ba=document.getElementById("batchArea");
+  ba.innerHTML=
+   '<div class="batchcard"><h4>일요일 — 첫 조리 <span class="time">약 '+t1+'분</span></h4><ul>'+
+   (prot.length?'<li>'+prot.join("·")+' 소분 & 큐브 만들기 (일주일치)</li>':"")+
+   (veg.length?'<li>'+veg.join("·")+' 손질 & 데쳐서 큐브/소분</li>':"")+
+   '<li>월~수요일 식단 조리 & 소분 용기에 담아 냉장(2일)·냉동(3일 이상)</li></ul></div>'+
+   '<div class="batchcard"><h4>수요일 — 두 번째 조리 <span class="time">약 '+t2+'분</span></h4><ul>'+
+   '<li>일요일에 만든 큐브 꺼내서 목~일요일 식단 조리</li>'+
+   '<li>손질이 다 되어 있어서 절반 시간이면 충분해요</li>'+
+   '<li>주말 외출 예정이면 토·일 1끼는 시판 이유식으로 유연하게!</li></ul></div>';
+
+  /* tip */
+  const tips=[
+    "소고기는 철분 공급 때문에 "+(state.stage>=2?"주 3회 이상":"단계가 되면")+" 넣는 걸 권장해요. 식단에 소고기가 적다면 '다시 생성'을 눌러보세요.",
+    "새 재료(NEW 표시)는 오전 첫 끼에, 한 번에 한 가지만, 3일 간격으로 시도하면 알레르기 반응을 구분하기 쉬워요.",
+    "냉동 큐브는 2주 안에 소진하는 게 좋아요. 이번 주 식단에 쓴 큐브 개수를 기준으로 넉넉히 1.5배만 만드세요.",
+    "간을 하기 시작한 완료기~유아식도 어른 음식보다 1/3 이하 염도로 유지해주세요."
+  ];
+  document.getElementById("tipBox").innerHTML="<b>💡 이번 주 팁</b>"+tips[Math.floor(Math.random()*tips.length)];
+}
+
+/* =============== EXPORT =============== */
+function saveImage(){
+  /* 캘린더 보기: 공유하기 좋은 가로형 식단표 이미지 / 리스트 보기: 전체 화면 저장 */
+  const area=viewMode==="cal"?document.getElementById("exportCal"):document.getElementById("captureArea");
+  const opts={backgroundColor:"#FFF9F2",scale:2};
+  if(viewMode==="cal"){opts.width=area.scrollWidth;opts.height=area.scrollHeight;opts.windowWidth=1200;}
+  html2canvas(area,opts).then(cv=>{
+    const a=document.createElement("a");
+    a.download="이유식_주간식단표.png";
+    a.href=cv.toDataURL("image/png");
+    a.click();
+  });
+}
+</script>
+</body>
+</html>
