@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>아기 외출 준비 생성기 — 짐 싸기 3분 컷</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+:root{
+  --bg:#FFF9F2; --card:#FFFFFF; --peach:#F0977B; --peach-dark:#E07E60; --peach-soft:#FCEDE4;
+  --sage:#8FAE88; --sage-soft:#EEF4EC; --ink:#4A3F35; --ink-soft:#8C7F72; --line:#F1E5D8;
+  --yellow-soft:#FBF3DC; --blue-soft:#E8F0F6; --blue:#7FA3BC;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased;}
+.wrap{max-width:520px;margin:0 auto;padding:0 18px 60px;}
+.screen{display:none;}
+.screen.active{display:block;animation:fade .35s ease;}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.hero{text-align:center;padding:64px 10px 40px;}
+.hero .emoji{font-size:56px;display:block;margin-bottom:14px;}
+.hero h1{font-size:27px;font-weight:800;letter-spacing:-.5px;margin-bottom:12px;}
+.hero h1 span{color:var(--peach-dark);}
+.hero p{color:var(--ink-soft);font-size:15px;margin-bottom:30px;}
+.hero .feat{display:flex;flex-direction:column;gap:10px;margin:0 auto 34px;max-width:340px;text-align:left;}
+.hero .feat div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;font-size:14px;box-shadow:0 2px 8px rgba(160,120,90,.06);}
+.hero .feat b{color:var(--peach-dark);}
+.byline{margin-top:26px;font-size:12.5px;color:var(--ink-soft);}
+
+.btn{display:block;width:100%;border:none;border-radius:16px;padding:17px;font-size:17px;font-weight:700;cursor:pointer;font-family:inherit;transition:transform .1s ease;}
+.btn:active{transform:scale(.98);}
+.btn-primary{background:linear-gradient(135deg,var(--peach),var(--peach-dark));color:#fff;box-shadow:0 6px 16px rgba(224,126,96,.35);}
+.btn-ghost{background:var(--card);color:var(--ink);border:1.5px solid var(--line);}
+.btn-row{display:flex;gap:10px;margin-top:12px;}
+.btn-row .btn{padding:14px;font-size:14.5px;}
+
+.formhead{padding:34px 4px 6px;}
+.formhead h2{font-size:21px;font-weight:800;}
+.formhead p{font-size:13.5px;color:var(--ink-soft);margin-top:4px;}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 18px;margin-top:16px;box-shadow:0 2px 10px rgba(160,120,90,.05);}
+.card h3{font-size:15.5px;font-weight:800;margin-bottom:4px;}
+.card .sub{font-size:12.5px;color:var(--ink-soft);margin-bottom:12px;}
+.chips{display:flex;flex-wrap:wrap;gap:8px;}
+.chip{border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:9px 15px;font-size:14px;cursor:pointer;font-family:inherit;transition:all .12s;user-select:none;}
+.chip.on{background:var(--peach-soft);border-color:var(--peach);color:var(--peach-dark);font-weight:700;}
+.warn{display:none;margin-top:14px;background:#FDF3E7;border:1px solid #F0D9B8;border-radius:12px;padding:12px 14px;font-size:13px;color:#9A6B2F;}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(20px);background:#4A3F35;color:#fff;font-size:13.5px;font-weight:600;padding:12px 18px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:all .25s ease;z-index:99;white-space:nowrap;max-width:92vw;}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* RESULT */
+.result-head{padding:30px 4px 4px;}
+.result-head .tag{display:inline-block;background:var(--sage-soft);color:var(--sage);font-weight:800;font-size:12px;border-radius:999px;padding:5px 12px;margin-bottom:10px;}
+.result-head h2{font-size:22px;font-weight:800;letter-spacing:-.4px;}
+.result-head p{font-size:13.5px;color:var(--ink-soft);margin-top:5px;}
+.progress{position:sticky;top:0;z-index:10;background:var(--bg);padding:12px 0 8px;}
+.pbar{background:#F1E5D8;border-radius:99px;height:14px;overflow:hidden;}
+.pfill{background:linear-gradient(90deg,var(--sage),#6E9866);height:100%;width:0%;border-radius:99px;transition:width .3s ease;}
+.ptext{font-size:12.5px;font-weight:700;color:var(--ink-soft);margin-top:6px;text-align:right;}
+.catcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 16px 10px;margin-top:14px;box-shadow:0 2px 8px rgba(160,120,90,.05);}
+.catcard h3{font-size:15px;font-weight:800;padding:12px 0 6px;display:flex;justify-content:space-between;align-items:center;}
+.catcard h3 .cnt{font-size:11.5px;color:var(--ink-soft);font-weight:700;}
+.item{display:flex;align-items:flex-start;gap:11px;padding:10px 0;border-top:1px dashed var(--line);cursor:pointer;user-select:none;}
+.item .box{flex:none;width:22px;height:22px;border:2px solid #D9C9B6;border-radius:7px;margin-top:1px;display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff;transition:all .15s;}
+.item.done .box{background:var(--sage);border-color:var(--sage);}
+.item .txt{flex:1;font-size:14.5px;}
+.item .txt .qty{color:var(--peach-dark);font-weight:700;}
+.item .txt .note{display:block;font-size:11.5px;color:var(--ink-soft);margin-top:2px;}
+.item.done .txt{text-decoration:line-through;color:#B9AC9C;}
+.item.done .txt .qty,.item.done .txt .note{color:#B9AC9C;}
+.ess{display:inline-block;font-size:9.5px;background:var(--peach-soft);color:var(--peach-dark);font-weight:800;border-radius:5px;padding:1px 6px;margin-left:5px;vertical-align:1px;}
+.item.done .ess{background:#F1EAE0;color:#B9AC9C;}
+.lastcheck{background:var(--yellow-soft);border-radius:16px;padding:16px;margin-top:22px;}
+.lastcheck h3{font-size:15px;font-weight:800;margin-bottom:8px;}
+.lastcheck li{list-style:none;font-size:13px;padding:5px 0 5px 24px;position:relative;color:#7d6a45;}
+.lastcheck li::before{content:"👉";position:absolute;left:0;font-size:12px;}
+.disclaimer{font-size:11.5px;color:#B7A897;margin-top:26px;text-align:center;line-height:1.6;}
+.sticky-actions{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding:20px 0 8px;margin-top:30px;}
+#captureArea{background:var(--bg);}
+@media print{
+  body *{visibility:hidden;} #captureArea,#captureArea *{visibility:visible;}
+  #captureArea{position:absolute;top:0;left:0;width:100%;}
+  .sticky-actions{display:none;}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ===== HERO ===== -->
+<section class="screen active" id="s-hero">
+  <div class="hero">
+    <span class="emoji">👶🎒</span>
+    <h1>아기 외출 짐,<br><span>3분 만에</span> 챙겨드려요</h1>
+    <p>매번 뭔가 하나씩 빠뜨리는 엄마를 위해.<br>목적지만 고르면 맞춤 체크리스트가 나와요.</p>
+    <div class="feat">
+      <div>📍 <b>목적지별 맞춤</b> — 키즈카페·병원·물놀이·여행</div>
+      <div>🧮 <b>수량까지 계산</b> — 기저귀 몇 개, 여벌옷 몇 벌</div>
+      <div>✅ <b>체크하며 담기</b> — 담은 건 지워지는 실시간 체크</div>
+    </div>
+    <button class="btn btn-primary" onclick="go('s-form')">우리 아기 짐 리스트 만들기</button>
+    <div class="byline">JAMMI AI LAB · 육퇴랩 No.2 · made by @jammi_daily</div>
+  </div>
+</section>
+
+<!-- ===== FORM ===== -->
+<section class="screen" id="s-form">
+  <div class="formhead">
+    <h2>몇 가지만 눌러주세요</h2>
+    <p>타이핑 없이 전부 선택으로 끝나요.</p>
+  </div>
+
+  <div class="card">
+    <h3>👶 아이 개월 수</h3>
+    <div class="chips" id="ageChips"></div>
+  </div>
+
+  <div class="card">
+    <h3>🍼 먹는 방식</h3>
+    <div class="sub">해당하는 걸 모두 선택하세요 (중복 가능)</div>
+    <div class="chips" id="feedChips"></div>
+  </div>
+
+  <div class="card">
+    <h3>🧷 기저귀</h3>
+    <div class="chips" id="diaChips"></div>
+  </div>
+
+  <div class="card">
+    <h3>📍 어디 가세요?</h3>
+    <div class="chips" id="destChips"></div>
+  </div>
+
+  <div class="card">
+    <h3>🌤️ 계절</h3>
+    <div class="sub">오늘 날짜 기준으로 미리 선택해뒀어요</div>
+    <div class="chips" id="seasonChips"></div>
+    <div class="chips" id="rainChips" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card">
+    <h3>⏰ 얼마나 나가 있나요?</h3>
+    <div class="chips" id="durChips"></div>
+  </div>
+
+  <div class="card">
+    <h3>🚗 이동 수단</h3>
+    <div class="chips" id="moveChips"></div>
+  </div>
+
+  <div class="warn" id="formWarn"></div>
+
+  <div class="sticky-actions">
+    <button class="btn btn-primary" onclick="generate()">짐 리스트 만들기 ✨</button>
+    <div class="btn-row"><button class="btn btn-ghost" onclick="go('s-hero')">← 처음으로</button></div>
+  </div>
+</section>
+
+<!-- ===== RESULT ===== -->
+<section class="screen" id="s-result">
+  <div class="progress">
+    <div class="pbar"><div class="pfill" id="pfill"></div></div>
+    <div class="ptext" id="ptext">0 / 0 챙김</div>
+  </div>
+  <div id="captureArea">
+    <div class="result-head">
+      <span class="tag" id="rTag"></span>
+      <h2 id="rTitle">외출 준비 체크리스트</h2>
+      <p>가방에 담으면서 하나씩 눌러 체크하세요. <b>필수</b> 표시부터 먼저!</p>
+    </div>
+    <div id="listArea"></div>
+    <div class="lastcheck" id="lastCheck"></div>
+    <div class="disclaimer">일반적인 육아 블로그·커뮤니티의 준비물 정보를 종합한 참고용 리스트예요.<br>아이 상태와 상황에 맞게 가감해주세요 🤍<br><b>JAMMI AI LAB</b> · made by @jammi_daily</div>
+  </div>
+  <div class="sticky-actions">
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="saveImage()">🖼️ 이미지 저장</button>
+      <button class="btn btn-ghost" onclick="window.print()">📄 PDF 저장</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="resetChecks()">↺ 체크 초기화</button>
+      <button class="btn btn-ghost" onclick="go('s-form')">← 조건 다시 고르기</button>
+    </div>
+  </div>
+</section>
+
+</div>
+<div id="toast"></div>
+
+<script>
+/* ================= OPTIONS ================= */
+const AGES=[["1","0~3개월"],["2","4~6개월"],["3","7~12개월"],["4","13~24개월"],["5","25~36개월"],["6","4세 이상"]];
+const FEEDS=[["mo","모유수유"],["bun","분유수유"],["iyu","이유식"],["bap","밥 먹어요"]];
+const DIAS=[["yes","기저귀 써요"],["train","배변훈련 중"],["no","뗐어요"]];
+const DESTS=[["kids","🎠 키즈카페"],["hosp","🏥 병원"],["park","🌳 공원·나들이"],["water","💦 물놀이·수영장"],["rest","🍽️ 식당·카페·마트"],["camp","⛺ 캠핑"],["stay","🏨 국내 숙박여행"],["abroad","✈️ 해외여행"],["care","🏫 어린이집 등원"]];
+const SEASONS=[["spring","🌸 봄"],["summer","☀️ 여름"],["fall","🍂 가을"],["winter","❄️ 겨울"]];
+const DURS=[["h2","1~2시간"],["half","반나절"],["full","종일"],["n1","1박 이상"]];
+const MOVES=[["car","🚗 자차"],["pub","🚌 대중교통"],["walk","🚶 도보·유모차"],["fly","✈️ 비행기"]];
+
+const state={age:null,feed:new Set(),dia:null,dest:null,season:null,dur:null,move:null,rain:false};
+
+/* ================= ITEM DB ================= */
+/* 조건 헬퍼 */
+const dY=s=>s.dia==="yes";                 // 기저귀 사용
+const dT=s=>s.dia==="train";               // 배변훈련
+const infant=s=>s.age<=2;                  // 0~6개월
+const baby=s=>s.age<=3;                    // 0~12개월
+const toddler=s=>s.age>=4;                 // 13개월~
+const long_=s=>s.dur==="full"||s.dur==="n1";
+const oN=s=>s.dur==="n1";
+const trip=s=>s.dest==="stay"||s.dest==="abroad"||s.dest==="camp";
+const summer=s=>s.season==="summer";
+const winter=s=>s.season==="winter";
+const outdoor=s=>s.dest==="park"||s.dest==="water"||s.dest==="camp";
+const care=s=>s.dest==="care";
+
+/* 수량 계산 */
+function diaperQty(s){
+  if(s.dur==="h2")return "3~4개";
+  if(s.dur==="half")return "5~6개";
+  if(s.dur==="full")return "7~8개";
+  return "하루 6~8개 × 일수 + 여유분";
+}
+function clothQty(s){
+  if(s.dur==="h2")return "1벌";
+  if(s.dur==="n1")return "일수 + 2벌";
+  return "2벌";
+}
+function bunQty(s){
+  if(s.dur==="h2")return "1~2회분";
+  if(s.dur==="half")return "2~3회분";
+  if(s.dur==="full")return "3~4회분";
+  return "하루 회차 × 일수 + 여유 2회분";
+}
+
+const DB=[
+/* ---- 🧷 기저귀·위생 ---- */
+{c:"🧷 기저귀·위생",n:"기저귀",q:diaperQty,ess:1,w:dY},
+{c:"🧷 기저귀·위생",n:"물티슈",q:s=>trip(s)?"2팩":"1팩(캡형)",ess:1,w:s=>true},
+{c:"🧷 기저귀·위생",n:"휴대용 기저귀 교환매트",w:dY,note:"방수형이면 어디서든 교체 OK"},
+{c:"🧷 기저귀·위생",n:"배변 처리 비닐봉투·지퍼백",q:s=>"3~5장",ess:1,w:s=>dY(s)||dT(s)},
+{c:"🧷 기저귀·위생",n:"여벌 팬티",q:s=>"3장 이상",ess:1,w:dT},
+{c:"🧷 기저귀·위생",n:"휴대용 유아 변기커버(또는 접이식 변기)",w:s=>dT(s)&&long_(s)},
+{c:"🧷 기저귀·위생",n:"손소독제",ess:1,w:s=>true},
+{c:"🧷 기저귀·위생",n:"가제 손수건",q:s=>infant(s)?(long_(s)?"7~10장":"4~5장"):"2~3장",ess:1,w:baby},
+{c:"🧷 기저귀·위생",n:"휴지·손수건",w:toddler},
+
+/* ---- 🍼 수유·식사 ---- */
+{c:"🍼 수유·식사",n:"수유케이프",ess:1,w:s=>s.feed.has("mo")},
+{c:"🍼 수유·식사",n:"수유패드",w:s=>s.feed.has("mo")&&long_(s)},
+{c:"🍼 수유·식사",n:"유축기 + 모유저장팩",w:s=>s.feed.has("mo")&&oN(s),note:"장시간 이동 시"},
+{c:"🍼 수유·식사",n:"젖병",q:s=>s.dur==="h2"?"1~2개":"2~3개",ess:1,w:s=>s.feed.has("bun")},
+{c:"🍼 수유·식사",n:"분유 (스틱형 or 소분케이스)",q:bunQty,ess:1,w:s=>s.feed.has("bun")},
+{c:"🍼 수유·식사",n:"보온병(뜨거운 물) + 생수",ess:1,w:s=>s.feed.has("bun")},
+{c:"🍼 수유·식사",n:"젖병솔 + 세제(소분)",w:s=>s.feed.has("bun")&&oN(s)},
+{c:"🍼 수유·식사",n:"이유식 (파우치 or 도시락)",q:s=>long_(s)?"끼니 수만큼":"1끼분",ess:1,w:s=>s.feed.has("iyu")},
+{c:"🍼 수유·식사",n:"이유식 스푼 (케이스에)",ess:1,w:s=>s.feed.has("iyu")},
+{c:"🍼 수유·식사",n:"턱받이",q:s=>"1~2개",w:s=>s.feed.has("iyu")||s.feed.has("bap")},
+{c:"🍼 수유·식사",n:"유아 수저세트",w:s=>s.feed.has("bap")},
+{c:"🍼 수유·식사",n:"빨대컵·물병",ess:1,w:s=>s.age>=3},
+{c:"🍼 수유·식사",n:"간식 (떡뻥·과일퓨레·유아과자)",q:s=>long_(s)?"넉넉히":"1~2개",ess:1,w:s=>s.age>=3,note:"대기시간 최강 무기"},
+{c:"🍼 수유·식사",n:"공갈젖꼭지 (+클립)",w:s=>infant(s)},
+{c:"🍼 수유·식사",n:"실리콘 턱받이 (휴대용)",w:s=>s.dest==="rest"&&(s.feed.has("iyu")||s.feed.has("bap")),note:"식당 옷 테러 방지"},
+{c:"🍼 수유·식사",n:"휴대용 유아식판·흡착볼",w:s=>s.dest==="rest"&&(s.feed.has("iyu")||s.feed.has("bap"))},
+{c:"🍼 수유·식사",n:"일회용 테이블매트",w:s=>s.dest==="rest"&&toddler(s)},
+{c:"🍼 수유·식사",n:"휴대용 부스터·의자벨트",w:s=>(s.dest==="rest"||s.dest==="stay")&&s.age>=3&&s.age<=5,note:"아기의자 없는 식당 대비"},
+
+/* ---- 👕 옷·체온 ---- */
+{c:"👕 옷·체온",n:"여벌옷 (상하+속옷)",q:clothQty,ess:1,w:s=>true},
+{c:"👕 옷·체온",n:"여벌 양말",q:s=>"1~2켤레",w:s=>!summer(s)||trip(s)},
+{c:"👕 옷·체온",n:"젖은 옷 분리용 지퍼백·방수팩",ess:1,w:s=>true},
+{c:"👕 옷·체온",n:"챙 넓은 모자",ess:1,w:s=>!winter(s)&&(outdoor(s)||trip(s))},
+{c:"👕 옷·체온",n:"아기 선크림",ess:1,w:s=>!winter(s)&&(outdoor(s)||trip(s)),note:"외출 30분 전 발라주세요"},
+{c:"👕 옷·체온",n:"얇은 겉옷 (냉방 대비)",ess:1,w:summer,note:"실내 에어컨이 복병이에요"},
+{c:"👕 옷·체온",n:"휴대용 선풍기·쿨시트",w:s=>summer(s)&&outdoor(s)},
+{c:"👕 옷·체온",n:"모기퇴치제·모기패치",w:s=>summer(s)&&(outdoor(s)||trip(s))},
+{c:"👕 옷·체온",n:"방한 겉옷·조끼",ess:1,w:winter},
+{c:"👕 옷·체온",n:"비니·장갑·목도리",w:winter},
+{c:"👕 옷·체온",n:"담요·블랭킷",ess:1,w:s=>!summer(s),note:"유모차 덮개·바닥깔개·수유가림막 겸용"},
+{c:"👕 옷·체온",n:"핫팩 (유모차용)",w:s=>winter(s)&&outdoor(s)},
+{c:"👕 옷·체온",n:"보습크림 (소분)",w:winter},
+{c:"👕 옷·체온",n:"속싸개·겉싸개",ess:1,w:s=>s.age===1},
+
+/* ---- 🌧️ 비 대비 ---- */
+{c:"🌧️ 비 대비",n:"유모차 레인커버",ess:1,w:s=>s.rain&&(baby(s)||s.move!=="car")},
+{c:"🌧️ 비 대비",n:"아기 우비·장화",ess:1,w:s=>s.rain&&toddler(s)},
+{c:"🌧️ 비 대비",n:"보호자 우비",w:s=>s.rain,note:"유모차 밀려면 우산보다 우비가 답"},
+{c:"🌧️ 비 대비",n:"젖은 짐 방수백·대형 지퍼백",ess:1,w:s=>s.rain},
+{c:"🌧️ 비 대비",n:"여벌 양말 추가",w:s=>s.rain},
+{c:"🌧️ 비 대비",n:"수건 1장",w:s=>s.rain},
+
+/* ---- 💊 건강·비상 ---- */
+{c:"💊 건강·비상",n:"체온계",ess:1,w:s=>trip(s)||s.dest==="hosp"},
+{c:"💊 건강·비상",n:"해열제",q:s=>s.dest==="abroad"?"시럽+좌약 둘 다":"시럽",ess:1,w:s=>trip(s),note:"교차복용 기준 메모해두면 좋아요"},
+{c:"💊 건강·비상",n:"밴드·상처연고",w:s=>outdoor(s)||trip(s)},
+{c:"💊 건강·비상",n:"벌레물림 연고",w:s=>summer(s)&&(outdoor(s)||trip(s))},
+{c:"💊 건강·비상",n:"상비약 파우치 (소화제·지사제·생리식염수)",ess:1,w:trip},
+{c:"💊 건강·비상",n:"평소 먹는 약·처방약",ess:1,w:s=>trip(s)},
+{c:"💊 건강·비상",n:"멀미 대비 (창문 환기·중간 휴식 계획)",w:s=>trip(s)&&s.move==="car"&&s.age>=5},
+
+/* ---- 🧸 놀이·달래기 ---- */
+{c:"🧸 놀이·달래기",n:"애착인형·애착템",ess:1,w:s=>s.age>=2,note:"잠투정·낯가림 진정템"},
+{c:"🧸 놀이·달래기",n:"조용한 장난감",q:s=>"1~2개",w:s=>true},
+{c:"🧸 놀이·달래기",n:"그림책·스티커북",w:toddler},
+{c:"🧸 놀이·달래기",n:"'처음 보는' 새 장난감 1개",w:s=>s.move==="fly"||oN(s),note:"지루함 폭발 시점에 꺼내는 비장의 카드"},
+{c:"🧸 놀이·달래기",n:"태블릿 + 유아 헤드폰 (영상 미리 다운)",w:s=>(s.move==="fly"||oN(s))&&s.age>=4},
+
+/* ---- 🚗 이동·장비 ---- */
+{c:"🚗 이동·장비",n:"카시트 장착 확인",ess:1,w:s=>s.move==="car"},
+{c:"🚗 이동·장비",n:"차량용 햇빛가리개",w:s=>s.move==="car"&&summer(s)},
+{c:"🚗 이동·장비",n:"유모차 (+레인커버·햇빛가리개)",ess:1,w:s=>s.move!=="car"||outdoor(s)||trip(s)},
+{c:"🚗 이동·장비",n:"아기띠 (유모차 백업용)",ess:1,w:baby},
+{c:"🚗 이동·장비",n:"기저귀가방·백팩",ess:1,w:s=>true,note:"양손 자유로운 백팩형 추천"},
+{c:"🚗 이동·장비",n:"접이식 장바구니·에코백",w:s=>trip(s),note:"돌아올 땐 짐이 늘어나 있어요"},
+{c:"🚗 이동·장비",n:"힙시트",w:s=>s.age>=4&&s.age<=5&&(s.move==="walk"||s.move==="pub"||outdoor(s)),note:"안았다 내렸다 반복 구간 허리 지킴이"},
+{c:"🚗 이동·장비",n:"유모차 모기장",w:s=>summer(s)&&outdoor(s)&&baby(s)},
+{c:"🚗 이동·장비",n:"미아방지 목걸이·팔찌 (이름·연락처)",ess:1,w:s=>toddler(s)&&(s.dest==="kids"||s.dest==="water"||trip(s)),note:"사람 많은 곳 필수"},
+{c:"🚗 이동·장비",n:"카시트 목베개",w:s=>s.move==="car"&&oN(s)&&toddler(s)},
+{c:"🚗 이동·장비",n:"차량용 쓰레기봉투",w:s=>s.move==="car"&&long_(s),note:"간식 봉지·물티슈 지옥 대비"},
+
+/* ---- 📄 서류·준비 ---- */
+{c:"📄 서류·준비",n:"아기 여권 (유효기간 6개월+)",ess:1,w:s=>s.dest==="abroad"},
+{c:"📄 서류·준비",n:"가족관계증명서 (영문)",ess:1,w:s=>s.dest==="abroad",note:"성이 다른 보호자 동반 시 특히"},
+{c:"📄 서류·준비",n:"예방접종 증명서 (영문)",w:s=>s.dest==="abroad"},
+{c:"📄 서류·준비",n:"e티켓·숙소 바우처 (오프라인 저장)",ess:1,w:s=>s.dest==="abroad"},
+{c:"📄 서류·준비",n:"해외 유심·로밍 + 변환어댑터",ess:1,w:s=>s.dest==="abroad"},
+{c:"📄 서류·준비",n:"아기 수첩 (예방접종 기록)",ess:1,w:s=>s.dest==="hosp"},
+{c:"📄 서류·준비",n:"영유아검진 문진표 미리 작성",w:s=>s.dest==="hosp",note:"모바일로 미리 쓰면 대기 짧아져요"},
+{c:"📄 서류·준비",n:"신분증·아기 주민번호 (첫 방문 접수용)",ess:1,w:s=>s.dest==="hosp"},
+{c:"📄 서류·준비",n:"증상 메모 (열 시작 시각·해열제 복용 시각)",w:s=>s.dest==="hosp",note:"진료실에서 말문 막힘 방지"},
+
+/* ---- 💦 물놀이 전용 ---- */
+{c:"💦 물놀이 전용",n:"수영복·래시가드",ess:1,w:s=>s.dest==="water"},
+{c:"💦 물놀이 전용",n:"수영장용 방수 기저귀",q:s=>"2~3개",ess:1,w:s=>s.dest==="water"&&dY(s)},
+{c:"💦 물놀이 전용",n:"아쿠아슈즈",ess:1,w:s=>s.dest==="water"},
+{c:"💦 물놀이 전용",n:"구명조끼·암링·튜브",ess:1,w:s=>s.dest==="water"},
+{c:"💦 물놀이 전용",n:"비치타월·비치가운",q:s=>"인원수만큼",ess:1,w:s=>s.dest==="water"},
+{c:"💦 물놀이 전용",n:"워터프루프 선크림",ess:1,w:s=>s.dest==="water"},
+{c:"💦 물놀이 전용",n:"방수가방·대형 지퍼백",w:s=>s.dest==="water"},
+{c:"💦 물놀이 전용",n:"샤워용품 (바디워시·로션 소분)",w:s=>s.dest==="water"},
+
+/* ---- ⛺ 캠핑 전용 ---- */
+{c:"⛺ 캠핑 전용",n:"방수 우비",ess:1,w:s=>s.dest==="camp"},
+{c:"⛺ 캠핑 전용",n:"도톰한 겉옷 (일교차 대비)",ess:1,w:s=>s.dest==="camp",note:"한여름 밤에도 쌀쌀해요"},
+{c:"⛺ 캠핑 전용",n:"아이 슬리퍼·샌들",w:s=>s.dest==="camp"},
+{c:"⛺ 캠핑 전용",n:"야광 팔찌·반사 스티커",ess:1,w:s=>s.dest==="camp",note:"깜깜한 밤 아이 위치 확인용"},
+{c:"⛺ 캠핑 전용",n:"핫팩 (야간 보온)",w:s=>s.dest==="camp"&&!summer(s),note:"피부에 직접 닿지 않게"},
+{c:"⛺ 캠핑 전용",n:"아이 전용 침구·애착이불",ess:1,w:s=>s.dest==="camp"},
+{c:"⛺ 캠핑 전용",n:"휴대용 아기의자·캠핑체어",w:s=>s.dest==="camp"&&s.age>=3},
+{c:"⛺ 캠핑 전용",n:"자연놀이 거리 (보물찾기·관찰통·비눗방울)",w:s=>s.dest==="camp"&&toddler(s)},
+
+/* ---- 🏫 등원 가방 ---- */
+{c:"🏫 등원 가방",n:"낮잠이불 세트 (이름표 부착)",ess:1,care:1,w:s=>true,note:"주 1회 세탁 후 월요일 등원 시"},
+{c:"🏫 등원 가방",n:"고리 손수건",q:s=>"2~3장",ess:1,care:1,w:s=>true},
+{c:"🏫 등원 가방",n:"사물함 비치용 여벌옷 세트",q:s=>"상하+속옷+양말 1~2세트",ess:1,care:1,w:s=>true},
+{c:"🏫 등원 가방",n:"기저귀 (이름 쓰기)",q:s=>"하루 5~6개 or 한 팩 맡기기",ess:1,care:1,w:dY},
+{c:"🏫 등원 가방",n:"여벌 팬티·배변훈련 팬티",q:s=>"3장 이상",ess:1,care:1,w:dT},
+{c:"🏫 등원 가방",n:"물티슈 (대용량)",care:1,w:s=>true},
+{c:"🏫 등원 가방",n:"턱받이·빕",care:1,w:s=>s.feed.has("iyu")||s.feed.has("bap")},
+{c:"🏫 등원 가방",n:"빨대컵·물병 (이름표)",care:1,w:s=>s.age>=3},
+{c:"🏫 등원 가방",n:"계절 침구 교체분",care:1,w:s=>summer(s)||winter(s),note:"여름 얇은 이불 / 겨울 담요 추가"},
+{c:"🏫 등원 가방",n:"투약의뢰서 + 약 (소분·이름표)",care:1,w:s=>true,note:"약 먹는 날만 — 의뢰서 없으면 투약 불가"},
+{c:"🏫 등원 가방",n:"알림장·키즈노트 답장 확인",care:1,w:s=>true},
+
+/* ---- 🌙 숙박 전용 ---- */
+{c:"🌙 숙박 전용",n:"수면조끼·애착이불",ess:1,w:oN,note:"잠자리 바뀌면 이게 살려줘요"},
+{c:"🌙 숙박 전용",n:"목욕용품 소분 (샴푸·워시·로션)",ess:1,w:oN},
+{c:"🌙 숙박 전용",n:"아기 칫솔·치약",w:s=>oN(s)&&s.age>=3},
+{c:"🌙 숙박 전용",n:"방수요·매트 (침대 대비)",w:s=>oN(s)&&(dY(s)||dT(s))},
+{c:"🌙 숙박 전용",n:"휴대용 아기세제 (소분)",w:oN},
+{c:"🌙 숙박 전용",n:"수면 루틴템 (백색소음·수면등)",w:s=>oN(s)&&baby(s)},
+
+/* ---- 👜 보호자 짐 ---- */
+{c:"👜 보호자 짐",n:"보조배터리",ess:1,w:s=>long_(s)||s.move==="fly",note:"비행기는 기내 반입만 가능"},
+{c:"👜 보호자 짐",n:"보호자 여벌 상의",w:s=>infant(s)&&long_(s),note:"게워냄·음식 테러 대비"},
+{c:"👜 보호자 짐",n:"보호자 양말",ess:1,w:s=>s.dest==="kids",note:"키즈카페는 어른도 양말 필수!"},
+{c:"👜 보호자 짐",n:"머리끈·헤어핀",w:s=>s.dest==="water"||s.dest==="kids"},
+];
+
+/* 출발 직전 체크 (목적지별) */
+function lastChecks(s){
+  const base=["나가기 직전 기저귀 새로 갈기 / 화장실 다녀오기","아이 낮잠 시간 피해서 출발 시간 잡기","오늘 날씨·미세먼지 확인"];
+  if(s.dest==="kids")base.push("키즈카페 연령 제한·휴무일 확인","도착하자마자 수유실·기저귀갈이대 위치 파악");
+  if(s.dest==="hosp")base.push("진료 예약·접수 확인 (모바일 접수 가능한지)","진료 전 금식 필요한 검사인지 확인");
+  if(s.dest==="water")base.push("유아풀 수심·이용 연령 확인","방수 기저귀 없으면 입장 불가인 곳 많아요 — 미리 확인");
+  if(s.dest==="park")base.push("그늘·수유실 있는 위치 미리 검색");
+  if(s.dest==="rest")base.push("아기의자·놀이방 있는 매장인지 확인");
+  if(s.dest==="stay")base.push("숙소에 아기침대·침대가드 요청 가능한지 확인","근처 소아과·약국 위치 저장");
+  if(s.dest==="abroad")base.push("여권 유효기간 다시 확인 (6개월 이상)","기내 액체 규정 — 분유·이유식은 예외 반입 가능","도착지 근처 병원·약국 위치 저장");
+  if(s.dest==="camp")base.push("캠핑장 유아 동반 규정·매너타임 확인","밤 최저기온 확인 — 여름에도 겉옷 필수","가장 가까운 응급실·약국 위치 저장");
+  if(s.dest==="care")base.push("모든 소지품에 이름 표기했는지 확인 (네임스티커 추천)","오늘 컨디션·특이사항 알림장에 미리 적기");
+  if(s.age===1)base.push("신생아는 짧게, 사람 많은 실내는 피하기","예방접종 당일엔 무리한 외출 삼가기");
+  if(s.move==="car"&&(s.dur==="full"||s.dur==="n1"))base.push("1~2시간마다 휴게소에서 카시트 밖 스트레칭");
+  return base;
+}
+
+/* ================= FORM BUILD ================= */
+function chip(label,onclick){const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=label;b.onclick=onclick;return b;}
+function go(id){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));document.getElementById(id).classList.add("active");window.scrollTo(0,0);}
+function single(box,key){return(val,el)=>{state[key]=val;[...box.children].forEach(c=>c.classList.remove("on"));el.classList.add("on");};}
+
+function buildChips(boxId,opts,key,multi){
+  const box=document.getElementById(boxId);
+  opts.forEach(([v,l])=>{
+    const c=chip(l,e=>{
+      if(multi){
+        if(state[key].has(v)){state[key].delete(v);c.classList.remove("on");}
+        else{state[key].add(v);c.classList.add("on");}
+      }else{
+        state[key]=v;[...box.children].forEach(x=>x.classList.remove("on"));c.classList.add("on");
+        if(key==="dest")onDestPick(v);
+      }
+    });
+    c.dataset.v=v;box.appendChild(c);
+  });
+}
+buildChips("ageChips",AGES,"age");
+buildChips("feedChips",FEEDS,"feed",true);
+buildChips("diaChips",DIAS,"dia");
+buildChips("destChips",DESTS,"dest");
+buildChips("seasonChips",SEASONS,"season");
+buildChips("durChips",DURS,"dur");
+buildChips("moveChips",MOVES,"move");
+
+/* age를 숫자로 */
+const ageBoxEl=document.getElementById("ageChips");
+[...ageBoxEl.children].forEach(c=>{const old=c.onclick;c.onclick=e=>{old(e);state.age=+c.dataset.v;};});
+
+/* 비 예보 토글 */
+(function(){
+  const box=document.getElementById("rainChips");
+  const c=chip("🌧️ 비 예보 있어요",e=>{
+    state.rain=!state.rain;
+    c.classList.toggle("on",state.rain);
+  });
+  box.appendChild(c);
+})();
+
+/* 계절 자동 선택 */
+(function(){
+  const m=new Date().getMonth()+1;
+  const sv=m>=3&&m<=5?"spring":m>=6&&m<=8?"summer":m>=9&&m<=11?"fall":"winter";
+  const box=document.getElementById("seasonChips");
+  [...box.children].forEach(c=>{if(c.dataset.v===sv){state.season=sv;c.classList.add("on");}});
+})();
+
+/* 목적지 선택 시 자동 보정 */
+function onDestPick(v){
+  const db=document.getElementById("durChips");
+  if(v==="stay"||v==="abroad"||v==="camp"){
+    state.dur="n1";
+    [...db.children].forEach(c=>c.classList.toggle("on",c.dataset.v==="n1"));
+    toast(v==="camp"?"캠핑은 '1박 이상' 기준으로 맞춰뒀어요 (당일이면 바꿔주세요)":"숙박 여행이라 '1박 이상'으로 맞춰뒀어요");
+  }
+  if(v==="abroad"){
+    state.move="fly";
+    const mb=document.getElementById("moveChips");
+    [...mb.children].forEach(c=>c.classList.toggle("on",c.dataset.v==="fly"));
+  }
+  if(v==="care"&&!state.dur){
+    state.dur="half";
+    [...db.children].forEach(c=>c.classList.toggle("on",c.dataset.v==="half"));
+  }
+}
+
+let toastTimer=null;
+function toast(msg){
+  const t=document.getElementById("toast");
+  t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove("show"),2200);
+}
+
+/* ================= GENERATE ================= */
+let items=[];
+function generate(){
+  const warn=document.getElementById("formWarn");warn.style.display="none";
+  const missing=[];
+  if(!state.age)missing.push("개월 수");
+  if(!state.dia)missing.push("기저귀");
+  if(!state.dest)missing.push("목적지");
+  if(!state.dur)missing.push("외출 시간");
+  if(!state.move)missing.push("이동 수단");
+  if(state.feed.size===0)missing.push("먹는 방식");
+  if(missing.length){warn.style.display="block";warn.textContent="⚠️ "+missing.join(", ")+" 을(를) 선택해주세요!";return;}
+
+  items=DB.filter(it=>(state.dest==="care"?it.care:!it.care)&&it.w(state)).map(it=>({...it,done:false}));
+  render();
+  go("s-result");
+}
+
+function render(){
+  const destLabel=DESTS.find(d=>d[0]===state.dest)[1];
+  const ageLabel=AGES.find(a=>+a[0]===state.age)[1];
+  const durLabel=DURS.find(d=>d[0]===state.dur)[1];
+  document.getElementById("rTag").textContent=ageLabel+" · "+durLabel;
+  document.getElementById("rTitle").textContent=destLabel+" 준비 체크리스트";
+
+  const area=document.getElementById("listArea");area.innerHTML="";
+  const cats=[...new Set(items.map(i=>i.c))];
+  cats.forEach(cat=>{
+    const list=items.filter(i=>i.c===cat);
+    const card=document.createElement("div");card.className="catcard";
+    card.innerHTML='<h3>'+cat+'<span class="cnt" data-cat="'+cat+'">0/'+list.length+'</span></h3>';
+    list.forEach(it=>{
+      const row=document.createElement("div");row.className="item";
+      row.innerHTML='<div class="box">✓</div><div class="txt">'+it.n+
+        (it.q?' <span class="qty">'+it.q(state)+'</span>':"")+
+        (it.ess?'<span class="ess">필수</span>':"")+
+        (it.note?'<span class="note">'+it.note+'</span>':"")+'</div>';
+      row.onclick=()=>{it.done=!it.done;row.classList.toggle("done",it.done);updateProgress();};
+      it._el=row;
+      card.appendChild(row);
+    });
+    area.appendChild(card);
+  });
+
+  const lc=document.getElementById("lastCheck");
+  lc.innerHTML="<h3>🚪 출발 직전 마지막 체크</h3><ul>"+lastChecks(state).map(t=>"<li>"+t+"</li>").join("")+"</ul>";
+  updateProgress();
+}
+
+function updateProgress(){
+  const total=items.length, done=items.filter(i=>i.done).length;
+  document.getElementById("pfill").style.width=(total?Math.round(done/total*100):0)+"%";
+  document.getElementById("ptext").textContent=done+" / "+total+" 챙김"+(done===total&&total>0?" — 완벽해요! 잘 다녀오세요 🤍":"");
+  const cats=[...new Set(items.map(i=>i.c))];
+  cats.forEach(cat=>{
+    const list=items.filter(i=>i.c===cat);
+    const el=document.querySelector('.cnt[data-cat="'+cat+'"]');
+    if(el)el.textContent=list.filter(i=>i.done).length+"/"+list.length;
+  });
+}
+function resetChecks(){items.forEach(i=>{i.done=false;if(i._el)i._el.classList.remove("done");});updateProgress();}
+
+function saveImage(){
+  const area=document.getElementById("captureArea");
+  html2canvas(area,{backgroundColor:"#FFF9F2",scale:2}).then(cv=>{
+    const a=document.createElement("a");
+    a.download="아기외출_체크리스트.png";
+    a.href=cv.toDataURL("image/png");
+    a.click();
+  });
+}
+</script>
+</body>
+</html>
