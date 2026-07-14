@@ -173,6 +173,7 @@ body{font-family:"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothi
     <div class="disclaimer">일반적인 육아 블로그·커뮤니티의 준비물 정보를 종합한 참고용 리스트예요.<br>아이 상태와 상황에 맞게 가감해주세요 🤍<br><b>JAMMI AI LAB</b> · made by @jammi_daily</div>
   </div>
   <div class="sticky-actions">
+    <button class="btn btn-primary" onclick="sendToNotes()">📲 메모·카톡으로 보내기</button>
     <div class="btn-row">
       <button class="btn btn-ghost" onclick="saveImage()">🖼️ 이미지 저장</button>
       <button class="btn btn-ghost" onclick="window.print()">📄 PDF 저장</button>
@@ -532,6 +533,43 @@ function updateProgress(){
   });
 }
 function resetChecks(){items.forEach(i=>{i.done=false;if(i._el)i._el.classList.remove("done");});updateProgress();}
+
+/* ===== 메모·카톡 공유 (아이폰 공유 시트) ===== */
+function buildText(){
+  let t="👶 "+document.getElementById("rTitle").textContent+"\n("+document.getElementById("rTag").textContent+")\n\n";
+  const cats=[...new Set(items.map(i=>i.c))];
+  cats.forEach(cat=>{
+    t+="■ "+cat+"\n";
+    items.filter(i=>i.c===cat).forEach(i=>{
+      t+=(i.done?"✅ ":"☐ ")+i.n+(i.q?" — "+i.q(state):"")+(i.ess?" ⭐필수":"")+"\n";
+    });
+    t+="\n";
+  });
+  t+="🚪 출발 직전 체크\n"+lastChecks(state).map(x=>"• "+x).join("\n")+"\n\n";
+  t+="🎒 나만의 체크리스트 만들기 → "+location.href.split("#")[0]+"\nby JAMMI AI LAB (@jammi_daily)";
+  return t;
+}
+async function sendToNotes(){
+  const text=buildText();
+  if(navigator.share){
+    try{
+      await navigator.share({title:"아기 외출 체크리스트",text:text});
+      return;
+    }catch(e){
+      if(e&&e.name==="AbortError")return; /* 사용자가 공유창 닫음 */
+    }
+  }
+  /* 공유 미지원 환경: 클립보드 복사 */
+  try{
+    await navigator.clipboard.writeText(text);
+    toast("복사 완료! 메모 앱에 붙여넣기 하세요 📋");
+  }catch(e){
+    const ta=document.createElement("textarea");
+    ta.value=text;document.body.appendChild(ta);ta.select();
+    document.execCommand("copy");ta.remove();
+    toast("복사 완료! 메모 앱에 붙여넣기 하세요 📋");
+  }
+}
 
 function saveImage(){
   const area=document.getElementById("captureArea");
